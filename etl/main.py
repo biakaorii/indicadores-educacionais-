@@ -1,11 +1,3 @@
-"""Ponto de entrada do ETL.
-
-Como rodar (na raiz do projeto, com o banco ligado):
-    python -m etl.main                      # tudo
-    python -m etl.main --fontes populacao   # só uma fonte
-    python -m etl.main --forcar             # recarrega mesmo arquivos já carregados
-"""
-
 import argparse
 
 from etl import carga, db, ibge, inep, qualidade
@@ -17,11 +9,6 @@ FONTES = ["municipios", "populacao", "rendimento", "distorcao"]
 
 
 def processar_inep(conn, execucao_id: int, fonte: str, forcar: bool) -> tuple[int, int, int, int]:
-    """Processa todas as planilhas de uma fonte do INEP.
-
-    Devolve (linhas lidas, carregadas, rejeitadas, arquivos com erro).
-    Cada arquivo é independente: se um falhar, os outros continuam.
-    """
     lidas = carregadas = rejeitadas = erros = 0
     arquivos = inep.encontrar_arquivos(fonte)
     if not arquivos:
