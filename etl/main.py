@@ -2,7 +2,7 @@
 
 Como rodar (na raiz do projeto, com o banco ligado):
     python -m etl.main                      # tudo
-    python -m etl.main --fontes rendimento  # só uma fonte
+    python -m etl.main --fontes populacao   # só uma fonte
     python -m etl.main --forcar             # recarrega mesmo arquivos já carregados
 """
 
@@ -13,7 +13,7 @@ from etl.logs import configurar_logs
 
 log = configurar_logs()
 
-FONTES = ["municipios", "rendimento", "distorcao"]
+FONTES = ["municipios", "populacao", "rendimento", "distorcao"]
 
 
 def processar_inep(conn, execucao_id: int, fonte: str, forcar: bool) -> tuple[int, int, int, int]:
@@ -38,7 +38,7 @@ def processar_inep(conn, execucao_id: int, fonte: str, forcar: bool) -> tuple[in
             log.info("%s %s: arquivo igual ao já carregado, pulando (%s)", fonte, ano, caminho.name)
             continue
         try:
-            planilha = inep.ler_planilha(caminho)
+            planilha = inep.ler_planilha(caminho, fonte)
             longo = inep.transformar(planilha, fonte, ano)
             boas, ruins = qualidade.validar(longo, fonte, indicadores, municipios_validos)
             gravadas = carga.carregar_fato(conn, fonte, boas, ids)
@@ -75,6 +75,12 @@ def main() -> None:
                 ufs, municipios = ibge.transformar_municipios(dados)
                 carregadas += ibge.carregar_municipios(conn, ufs, municipios)
                 lidas += len(dados)
+
+            if "populacao" in fontes:
+                ids_municipio = carga.buscar_ids(conn)["municipio"]
+                resultado = ibge.processar_populacao(conn, ids_municipio)
+                lidas += resultado[0]
+                carregadas += resultado[1]
 
             for fonte in ("rendimento", "distorcao"):
                 if fonte in fontes:

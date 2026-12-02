@@ -35,6 +35,17 @@ COLUNAS = {
 # Como o INEP marca "sem dado"
 AUSENTES = {"", "--", "-", "...", "x", "X"}
 
+# Ordem padrão das colunas, igual à dos anos recentes. Serve para planilhas
+# antigas (ex.: rendimento 2019) que não têm a linha com os códigos das colunas.
+_IDENTIFICACAO = ["NU_ANO_CENSO", "NO_REGIAO", "SG_UF", "CO_MUNICIPIO",
+                  "NO_MUNICIPIO", "NO_CATEGORIA", "NO_DEPENDENCIA"]
+_ETAPAS_COMPLETAS = (["FUN", "FUN_AI", "FUN_AF"] + [f"FUN_{i:02d}" for i in range(1, 10)]
+                     + ["MED"] + [f"MED_{i:02d}" for i in range(1, 5)])
+COLUNAS_PADRAO = {
+    "rendimento": _IDENTIFICACAO + [f"{n}_CAT_{e}" for n in (1, 2, 3) for e in _ETAPAS_COMPLETAS + ["MED_NS"]],
+    "distorcao": _IDENTIFICACAO + [f"{e}_CAT_0" for e in _ETAPAS_COMPLETAS],
+}
+
 
 class LayoutInesperado(Exception):
     """A planilha não tem as colunas esperadas (o INEP pode ter mudado o formato)."""
@@ -59,12 +70,16 @@ def encontrar_arquivos(fonte: str) -> list[tuple[int, Path]]:
 
 # ---------- TRANSFORMAR ----------
 
-def ler_planilha(caminho: Path) -> pd.DataFrame:
+def ler_planilha(caminho: Path, fonte: str) -> pd.DataFrame:
     """Lê a planilha e devolve só as linhas de dados, com os códigos como nomes de coluna.
 
     As planilhas têm linhas de título antes do cabeçalho. Em vez de fixar "linha 9",
     procuro a linha que contém CO_MUNICIPIO: assim funciona mesmo se outro ano
     tiver mais ou menos linhas de título.
+
+    Planilhas antigas (ex.: rendimento 2019) não têm essa linha de códigos, só o
+    cabeçalho descritivo. Se o número de colunas for o esperado, uso a ordem
+    padrão das colunas (é a mesma em todos os anos).
     """
     bruto = pd.read_excel(caminho, header=None, dtype=str)
 
@@ -73,14 +88,27 @@ def ler_planilha(caminho: Path) -> pd.DataFrame:
         if "CO_MUNICIPIO" in bruto.iloc[i].astype(str).str.strip().tolist():
             linha_cabecalho = i
             break
-    if linha_cabecalho is None:
-        raise LayoutInesperado(f"{caminho.name}: não achei a coluna CO_MUNICIPIO")
 
-    df = bruto.iloc[linha_cabecalho + 1 :].copy()
-    df.columns = bruto.iloc[linha_cabecalho].astype(str).str.strip()
+    if linha_cabecalho is not None:
+        df = bruto.iloc[linha_cabecalho + 1 :].copy()
+        df.columns = bruto.iloc[linha_cabecalho].astype(str).str.strip()
+    elif bruto.shape[1] == len(COLUNAS_PADRAO[fonte]):
+        log.warning(
+            "%s: sem linha de códigos; usando a ordem padrão das %s colunas (layout antigo)",
+            caminho.name, bruto.shape[1],
+        )
+        df = bruto.copy()
+        df.columns = COLUNAS_PADRAO[fonte]
+    else:
+        raise LayoutInesperado(
+            f"{caminho.name}: não achei a coluna CO_MUNICIPIO e a planilha tem "
+            f"{bruto.shape[1]} colunas (esperado {len(COLUNAS_PADRAO[fonte])})"
+        )
 
-    # Fica só com linhas que têm código de município (descarta rodapé e linhas vazias)
+    # Fica só com linhas que têm código de município (descarta título, cabeçalho e rodapé)
     df = df[df["CO_MUNICIPIO"].astype(str).str.strip().str.fullmatch(r"\d{7}")]
+    if df.empty:
+        raise LayoutInesperado(f"{caminho.name}: nenhuma linha com código de município")
     return df.reset_index(drop=True)
 
 
