@@ -161,3 +161,19 @@ class Dispersao(BaseModel):
     indicador: str
     ano: int | None
     pontos: list[PontoDispersao]
+
+
+class DetalheErro(BaseModel):
+    campo: str
+    erro: str
+
+
+class Erro(BaseModel):
+    status: int = Field(examples=[404])
+    codigo: str = Field(examples=["nao_encontrado"])
+    mensagem: str = Field(examples=["Município 9999999 não encontrado"])
+    detalhes: list[DetalheErro] | None = None
+
+
+class ErroResposta(BaseModel):
+    erro: Erro

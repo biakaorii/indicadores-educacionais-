@@ -4,7 +4,14 @@ from app import consultas as q
 from app import schemas as s
 from app.db import get_conn, pool
 
-router = APIRouter(prefix="/api/v1")
+router = APIRouter(
+    prefix="/api/v1",
+    responses={
+        404: {"model": s.ErroResposta, "description": "Recurso não encontrado"},
+        422: {"model": s.ErroResposta, "description": "Parâmetros inválidos"},
+        500: {"model": s.ErroResposta, "description": "Erro interno"},
+    },
+)
 
 
 def recorte(

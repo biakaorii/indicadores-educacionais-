@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trajetória Escolar · Indicadores Educacionais</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="topo-conteudo">
+      <div>
+        <h1>Trajetória escolar nos municípios</h1>
+        <p class="subtitulo">Aprovação, reprovação, abandono e distorção idade-série · INEP e IBGE</p>
+      </div>
+      <span class="status-api" id="status-api">Conectando…</span>
+    </div>
+  </header>
+
+  <section class="filtros" aria-label="Filtros">
+    <label>Ano<select id="f-ano"></select></label>
+    <label>Local<select id="f-uf"><option value="">Brasil</option></select></label>
+    <label>Etapa<select id="f-etapa"></select></label>
+    <label>Rede<select id="f-dependencia"></select></label>
+    <label>Localização<select id="f-localizacao"></select></label>
+    <label>Indicador dos gráficos<select id="f-indicador"></select></label>
+    <button type="button" id="limpar" class="botao-secundario">Limpar filtros</button>
+  </section>
+
+  <main class="conteudo">
+    <section class="kpis" id="kpis" aria-live="polite"></section>
+
+    <section class="grade">
+      <article class="cartao">
+        <header><h2>Evolução ao longo dos anos</h2><p class="nota">Mediana entre os municípios</p></header>
+        <div class="grafico" id="g-serie"></div>
+      </article>
+
+      <article class="cartao">
+        <header><h2>Comparação entre UFs</h2><p class="nota">Clique em uma UF para filtrar</p></header>
+        <div class="grafico alto" id="g-uf"></div>
+      </article>
+
+      <article class="cartao">
+        <header class="cabecalho-com-controles">
+          <div><h2>Ranking de municípios</h2><p class="nota">Clique em um município para ver a ficha</p></div>
+          <div class="controles">
+            <select id="r-ordem" aria-label="Ordem do ranking">
+              <option value="maiores">Maiores valores</option>
+              <option value="menores">Menores valores</option>
+            </select>
+            <select id="r-populacao" aria-label="População mínima">
+              <option value="0">Todos os municípios</option>
+              <option value="5000">Acima de 5 mil hab.</option>
+              <option value="20000">Acima de 20 mil hab.</option>
+              <option value="100000">Acima de 100 mil hab.</option>
+            </select>
+          </div>
+        </header>
+        <div class="grafico alto" id="g-ranking"></div>
+      </article>
+
+      <article class="cartao">
+        <header><h2>Indicador × porte do município</h2><p class="nota">Cada ponto é um município · população em escala logarítmica</p></header>
+        <div class="grafico alto" id="g-dispersao"></div>
+      </article>
+    </section>
+
+    <section class="grade">
+      <article class="cartao">
+        <header><h2>Ficha do município</h2></header>
+        <div class="busca">
+          <input type="search" id="busca" placeholder="Digite o nome do município (ex.: Recife)" autocomplete="off" aria-label="Buscar município">
+          <ul id="sugestoes" class="sugestoes" role="listbox"></ul>
+        </div>
+        <div id="ficha" aria-live="polite"><p class="estado">Busque um município ou clique em um ponto dos gráficos.</p></div>
+      </article>
+
+      <article class="cartao">
+        <header><h2>Leituras dos dados</h2><p class="nota">Geradas a partir do recorte selecionado</p></header>
+        <ul id="leituras" class="leituras" aria-live="polite"></ul>
+      </article>
+    </section>
+
+    <section class="cartao notas">
+      <h2>Notas metodológicas</h2>
+      <ul>
+        <li><strong>Mediana:</strong> os valores agregados (KPIs, evolução e UFs) são a mediana entre os municípios, menos sensível a municípios muito pequenos do que a média simples.</li>
+        <li><strong>Sem dado ≠ zero:</strong> quando não há alunos em uma rede ou etapa, o INEP publica "--". Esses casos ficam vazios e não entram nos cálculos.</li>
+        <li><strong>Pequenos números:</strong> em municípios com poucos alunos, um único estudante muda muito a taxa. Use o filtro de população no ranking.</li>
+        <li><strong>População:</strong> estimativas anuais do IBGE e Censo 2022. Para 2023 usa-se o Censo 2022. Estimativas e censo não são diretamente comparáveis.</li>
+        <li><strong>Pandemia:</strong> 2020 e 2021 tiveram regras excepcionais de avaliação e aprovação; variações nesses anos devem ser lidas com cautela.</li>
+        <li><strong>Associação não é causa:</strong> a relação entre porte do município e os indicadores descreve municípios, não alunos.</li>
+      </ul>
+      <p class="fontes">Fontes: <a href="https://www.gov.br/inep/pt-br/acesso-a-informacao/dados-abertos/indicadores-educacionais" target="_blank" rel="noopener">INEP – Indicadores Educacionais</a> · <a href="https://servicodados.ibge.gov.br/api/docs/localidades" target="_blank" rel="noopener">IBGE – Localidades</a> · <a href="https://sidra.ibge.gov.br" target="_blank" rel="noopener">IBGE – SIDRA</a><span id="ultima-ingestao"></span></p>
+    </section>
+  </main>
+
+  <div id="dica" class="dica" role="tooltip"></div>
+
+  <script src="vendor/d3.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
